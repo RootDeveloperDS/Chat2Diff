@@ -160,4 +160,88 @@ describe('Hono API & snapshot lifecycle', () => {
       'export const version = 1;\nexport const label = "alpha";\n'
     );
   });
+
+  it('supports scanning, packing, patching, and undoing gitignored files when requested', async () => {
+    const { app, headers } = makeTestApp();
+    fs.writeFileSync(path.join(repoDir, '.gitignore'), 'agent-notes/\n', 'utf8');
+    fs.mkdirSync(path.join(repoDir, 'agent-notes'), { recursive: true });
+    fs.writeFileSync(
+      path.join(repoDir, 'agent-notes', 'context.md'),
+      '# Context\nstatus: draft\n',
+      'utf8'
+    );
+
+    const hiddenTreeRes = await app.request('/api/v1/files/tree', { headers });
+    expect(hiddenTreeRes.status).toBe(200);
+    const hiddenTree = (await hiddenTreeRes.json()) as {
+      data: { totalFiles: number; gitignoredCount: number; includeGitignored: boolean };
+    };
+    expect(hiddenTree.data.includeGitignored).toBe(false);
+    expect(hiddenTree.data.gitignoredCount).toBe(0);
+    expect(hiddenTree.data.totalFiles).toBe(2); // .gitignore + src/app.ts
+
+    const shownTreeRes = await app.request('/api/v1/files/tree?includeGitignored=true', { headers });
+    expect(shownTreeRes.status).toBe(200);
+    const shownTree = (await shownTreeRes.json()) as {
+      data: { totalFiles: number; gitignoredCount: number; includeGitignored: boolean };
+    };
+    expect(shownTree.data.includeGitignored).toBe(true);
+    expect(shownTree.data.gitignoredCount).toBe(1);
+    expect(shownTree.data.totalFiles).toBe(3);
+
+    const packRes = await app.request('/api/v1/pack', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        selectedPaths: ['agent-notes/context.md'],
+        preset: 'improve_code',
+        taskDescription: 'Update status',
+        patchFormatPreference: 'search_replace',
+        redactSecrets: true,
+        mode: 'inline_copy',
+        chatMode: 'new_chat',
+      }),
+    });
+    expect(packRes.status).toBe(200);
+    const packJson = (await packRes.json()) as { data: { promptText: string } };
+    expect(packJson.data.promptText).toContain('<file path="agent-notes/context.md">');
+
+    const rawPatch = [
+      'FILE: context.md',
+      SR_START,
+      '# Context',
+      'status: draft',
+      SR_MID,
+      '# Context',
+      'status: ready',
+      SR_END,
+    ].join('\n');
+
+    const parseRes = await app.request('/api/v1/patch/parse', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ rawText: rawPatch, includeGitignored: true }),
+    });
+    expect(parseRes.status).toBe(200);
+    const parseJson = (await parseRes.json()) as {
+      data: { parseId: string; files: Array<{ filePath: string; status: string }> };
+    };
+    expect(parseJson.data.files[0]).toMatchObject({
+      filePath: 'agent-notes/context.md',
+      status: 'ready',
+    });
+
+    const applyRes = await app.request('/api/v1/patch/apply', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        parseId: parseJson.data.parseId,
+        selectedFilePaths: ['agent-notes/context.md'],
+      }),
+    });
+    expect(applyRes.status).toBe(200);
+    expect(fs.readFileSync(path.join(repoDir, 'agent-notes', 'context.md'), 'utf8')).toBe(
+      '# Context\nstatus: ready\n'
+    );
+  });
 });

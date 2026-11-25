@@ -3,6 +3,8 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronsUpDown,
+  Eye,
+  EyeOff,
   FileCode2,
   Folder,
   GitBranch,
@@ -103,6 +105,8 @@ export function Step1SelectFiles() {
     totalFiles,
     skippedSecretsCount,
     skippedBinaryCount,
+    gitignoredCount,
+    includeGitignored,
     changedPaths,
     selectedPaths,
     searchQuery,
@@ -111,6 +115,7 @@ export function Step1SelectFiles() {
     toggleNodeSelection,
     selectAllFiles,
     selectChangedFiles,
+    toggleIncludeGitignored,
     removePathsFromSelection,
     clearSelection,
     refreshTree,
@@ -212,8 +217,17 @@ export function Step1SelectFiles() {
               onClick={() => toggleExpand(node.path)}
               className="flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer"
             >
-              <Folder className="h-4 w-4 text-blue-500 shrink-0" />
+              <Folder
+                className={`h-4 w-4 shrink-0 ${
+                  node.gitignored ? 'text-amber-500' : 'text-blue-500'
+                }`}
+              />
               <span className="font-medium truncate">{node.name}</span>
+              {node.gitignored && (
+                <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 shrink-0">
+                  ignored
+                </span>
+              )}
               <span className="text-xs text-[var(--text-muted)] shrink-0">
                 {node.fileCount} {node.fileCount === 1 ? 'file' : 'files'}
               </span>
@@ -225,8 +239,17 @@ export function Step1SelectFiles() {
               className="flex items-center justify-between gap-2 flex-1 min-w-0 text-left cursor-pointer"
             >
               <span className="flex items-center gap-2 min-w-0">
-                <FileCode2 className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
+                <FileCode2
+                  className={`h-4 w-4 shrink-0 ${
+                    node.gitignored ? 'text-amber-500' : 'text-[var(--text-muted)]'
+                  }`}
+                />
                 <span className="truncate">{node.name}</span>
+                {node.gitignored && (
+                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 shrink-0">
+                    ignored
+                  </span>
+                )}
               </span>
               <span className="text-xs text-[var(--text-muted)] font-mono shrink-0">
                 ~{node.estimatedTokens.toLocaleString()} tok
@@ -287,6 +310,23 @@ export function Step1SelectFiles() {
             className="text-[11px] px-2 py-1 rounded-md border border-[var(--border-default)] hover:bg-[var(--bg-subtle)] cursor-pointer"
           >
             Clear
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleIncludeGitignored()}
+            aria-pressed={includeGitignored}
+            title="Show files and folders ignored by .gitignore (node_modules, .git, build outputs, secrets, and binaries stay hidden)"
+            className={`inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-md border transition cursor-pointer ${
+              includeGitignored
+                ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25'
+                : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+            }`}
+          >
+            {includeGitignored ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+            <span>Show .gitignore</span>
+            {includeGitignored && gitignoredCount > 0 && (
+              <span className="opacity-80">({gitignoredCount})</span>
+            )}
           </button>
           <div className="ml-auto flex items-center gap-1">
             <button
@@ -373,7 +413,9 @@ export function Step1SelectFiles() {
         <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span className="truncate">
-            Auto-hidden: .gitignore, {skippedSecretsCount} secret(s), {skippedBinaryCount} binary/large
+            {includeGitignored
+              ? `Auto-hidden: ${skippedSecretsCount} secret(s), ${skippedBinaryCount} binary/large · Showing ${gitignoredCount} .gitignore`
+              : `Auto-hidden: .gitignore, ${skippedSecretsCount} secret(s), ${skippedBinaryCount} binary/large`}
           </span>
         </div>
       </div>

@@ -56,13 +56,16 @@ export const api = {
       '/api/v1/workspace/open',
       { method: 'POST', body: JSON.stringify({ repoPath }) }
     ),
-  getFileTree: () => request<FileTreeResponse>('/api/v1/files/tree'),
+  getFileTree: (includeGitignored = false) =>
+    request<FileTreeResponse>(
+      `/api/v1/files/tree${includeGitignored ? '?includeGitignored=true' : ''}`
+    ),
   packContext: (body: PackRequest) =>
     request<PackResponse>('/api/v1/pack', { method: 'POST', body: JSON.stringify(body) }),
-  parsePatch: (rawText: string) =>
+  parsePatch: (rawText: string, includeGitignored = false) =>
     request<ParsePatchResponse>('/api/v1/patch/parse', {
       method: 'POST',
-      body: JSON.stringify({ rawText }),
+      body: JSON.stringify({ rawText, includeGitignored }),
     }),
   applyPatch: (
     parseId: string,

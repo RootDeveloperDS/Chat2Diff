@@ -59,6 +59,7 @@ const PackSchema = z.object({
 
 const ParseSchema = z.object({
   rawText: z.string().min(10).max(5_000_000),
+  includeGitignored: z.boolean().optional(),
 });
 
 const ApplySchema = z.object({
@@ -162,7 +163,8 @@ export function createApp(state: ServerState): Hono {
   // 4. File tree scan
   app.get('/api/v1/files/tree', (c) => {
     try {
-      return c.json({ data: scanRepositoryTree(state.repoPath) });
+      const includeGitignored = c.req.query('includeGitignored') === 'true';
+      return c.json({ data: scanRepositoryTree(state.repoPath, { includeGitignored }) });
     } catch (err) {
       return c.json(
         { error: 'SCAN_FAILED', message: err instanceof Error ? err.message : 'Failed to scan folder.' },
@@ -223,7 +225,9 @@ export function createApp(state: ServerState): Hono {
       return c.json({ error: 'VALIDATION_ERROR', message: 'Paste an AI response containing code changes.' }, 400);
     }
     const config = loadConfig();
-    const result = parseAndPreviewPatch(state.repoPath, parsed.data.rawText, config.defaultPatchFormat);
+    const result = parseAndPreviewPatch(state.repoPath, parsed.data.rawText, config.defaultPatchFormat, {
+      includeGitignored: parsed.data.includeGitignored,
+    });
     if (!result) {
       return c.json(
         {

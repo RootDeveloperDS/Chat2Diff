@@ -52,6 +52,7 @@ type: 'file' | 'directory';
 sizeBytes?: number;
 estimatedTokens: number;
 fileCount: number;
+gitignored?: boolean;
 children?: FileTreeNode[];
 }
 
@@ -60,6 +61,8 @@ rootName: string;
 totalFiles: number;
 skippedSecretsCount: number;
 skippedBinaryCount: number;
+gitignoredCount: number;
+includeGitignored: boolean;
 changedPaths: string[];
 tree: FileTreeNode[];
 }

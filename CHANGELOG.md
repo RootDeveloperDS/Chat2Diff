@@ -2,6 +2,11 @@
 
 All notable changes to **Chat2Diff** are documented in this file.
 
+## [1.3.1] - 2026-11-25
+
+### Added
+* **Opt-In `.gitignore` Support:** Added a **Show .gitignore** toggle (off by default) in the **Project Files** panel so AI agents can access gitignored files and folders (e.g. local docs, plans, or notes) with amber `ignored` badges, while keeping `node_modules`, `.git`, `.chat2diff`, build outputs, secrets (`.env`/keys), and binaries excluded.
+
 ## [1.3.0] - 2026-11-24
 
 ### Added

@@ -63,6 +63,7 @@ const PATCH_FORMAT_STORAGE_KEY = 'chat2diff_patch_format';
 const REDACT_SECRETS_STORAGE_KEY = 'chat2diff_redact_secrets';
 const AUTO_JUMP_STORAGE_KEY = 'chat2diff_auto_jump_review';
 const FILE_BUNDLE_STYLE_STORAGE_KEY = 'chat2diff_file_bundle_style';
+const INCLUDE_GITIGNORED_STORAGE_KEY = 'chat2diff_include_gitignored';
 
 function loadSavedPatchFormat(): PatchFormat | null {
   if (typeof window === 'undefined') return null;
@@ -86,6 +87,11 @@ function loadSavedFileBundleStyle(): FileBundleStyle {
   if (typeof window === 'undefined') return 'all_in_one';
   const val = localStorage.getItem(FILE_BUNDLE_STYLE_STORAGE_KEY);
   return val === 'separate_prompt' ? 'separate_prompt' : 'all_in_one';
+}
+
+function loadSavedIncludeGitignored(): boolean {
+  if (typeof window === 'undefined') return false;
+  return localStorage.getItem(INCLUDE_GITIGNORED_STORAGE_KEY) === 'true';
 }
 
 function countDiffLines(original: string, proposed: string): { additions: number; deletions: number } {
@@ -161,6 +167,8 @@ interface WorkbenchStore {
   totalFiles: number;
   skippedSecretsCount: number;
   skippedBinaryCount: number;
+  gitignoredCount: number;
+  includeGitignored: boolean;
   changedPaths: string[];
   selectedPaths: Set<string>;
   searchQuery: string;
@@ -223,6 +231,7 @@ interface WorkbenchStore {
   toggleNodeSelection: (node: FileTreeNode) => void;
   selectAllFiles: () => void;
   selectChangedFiles: () => void;
+  toggleIncludeGitignored: () => Promise<void>;
   removePathsFromSelection: (paths: string[]) => void;
   clearSelection: () => void;
 
@@ -289,6 +298,8 @@ export const useWorkbenchStore = create<WorkbenchStore>((set, get) => ({
   totalFiles: 0,
   skippedSecretsCount: 0,
   skippedBinaryCount: 0,
+  gitignoredCount: 0,
+  includeGitignored: loadSavedIncludeGitignored(),
   changedPaths: [],
   selectedPaths: new Set<string>(),
   searchQuery: '',
@@ -399,7 +410,7 @@ export const useWorkbenchStore = create<WorkbenchStore>((set, get) => ({
   refreshTree: async (silent = false) => {
     if (!silent) set({ isLoadingTree: true });
     try {
-      const data = await api.getFileTree();
+      const data = await api.getFileTree(get().includeGitignored);
       const validPaths = new Set(collectLeafFiles(data.tree).map((f) => f.path));
       const currentSelected = get().selectedPaths;
       const source =
@@ -410,10 +421,12 @@ export const useWorkbenchStore = create<WorkbenchStore>((set, get) => ({
         totalFiles: data.totalFiles,
         skippedSecretsCount: data.skippedSecretsCount,
         skippedBinaryCount: data.skippedBinaryCount,
+        gitignoredCount: data.gitignoredCount ?? 0,
         changedPaths: data.changedPaths ?? [],
         selectedPaths: kept,
         isLoadingTree: false,
       });
+      saveSelection(get().repoPath, kept);
     } catch (err) {
       set({ isLoadingTree: false });
       get().pushToast('error', err instanceof Error ? err.message : 'Could not scan project files.');
@@ -503,6 +516,15 @@ export const useWorkbenchStore = create<WorkbenchStore>((set, get) => ({
     set({ selectedPaths: next });
     saveSelection(get().repoPath, next);
     get().pushToast('info', `Selected ${changed.length} changed file(s).`);
+  },
+
+  toggleIncludeGitignored: async () => {
+    const next = !get().includeGitignored;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(INCLUDE_GITIGNORED_STORAGE_KEY, String(next));
+    }
+    set({ includeGitignored: next });
+    await get().refreshTree();
   },
 
   removePathsFromSelection: (paths) => {
@@ -662,7 +684,7 @@ export const useWorkbenchStore = create<WorkbenchStore>((set, get) => ({
     }
     set({ isParsing: true });
     try {
-      const result = await api.parsePatch(trimmed);
+      const result = await api.parsePatch(trimmed, get().includeGitignored);
       set({ isParsing: false, activeStep: 'review', rawPasteInput: trimmed });
       get().receiveIncomingParse(result, false);
     } catch (err) {

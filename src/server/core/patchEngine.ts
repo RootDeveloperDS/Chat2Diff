@@ -1124,7 +1124,8 @@ export function hasDetectablePatch(rawText: string): boolean {
 export function parseAndPreviewPatch(
   repoPath: string,
   rawText: string,
-  preferredFormat: PatchFormat = 'search_replace'
+  preferredFormat: PatchFormat = 'search_replace',
+  options?: { includeGitignored?: boolean }
 ): ParsePatchResponse | null {
   pruneExpiredSessions();
 
@@ -1147,7 +1148,9 @@ export function parseAndPreviewPatch(
   const files: ParsedFileDiff[] = [];
   const plans = new Map<string, StoredFilePlan>();
   const handledPaths = new Set<string>();
-  const repoFiles = collectRepoFilePaths(repoPath);
+  const repoFiles = collectRepoFilePaths(repoPath, {
+    includeGitignored: options?.includeGitignored,
+  });
 
   // 1. Process SEARCH/REPLACE, CREATE FILE, DELETE FILE operations (grouped by file)
   const srGrouped = new Map<string, SearchReplaceOp[]>();

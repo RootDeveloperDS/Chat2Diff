@@ -86,14 +86,20 @@ function collectFilesViaGit(repoPath: string): string[] | null {
   }
 }
 
-function collectFilesViaFs(repoPath: string): string[] {
+export interface ScanRepositoryOptions {
+  includeGitignored?: boolean;
+}
+
+function collectFilesViaFs(repoPath: string, includeGitignored = false): string[] {
   const ig = ignore();
-  const gitignorePath = path.join(repoPath, '.gitignore');
-  if (fs.existsSync(gitignorePath)) {
-    try {
-      ig.add(fs.readFileSync(gitignorePath, 'utf8'));
-    } catch {
-      // ignore unreadable .gitignore
+  if (!includeGitignored) {
+    const gitignorePath = path.join(repoPath, '.gitignore');
+    if (fs.existsSync(gitignorePath)) {
+      try {
+        ig.add(fs.readFileSync(gitignorePath, 'utf8'));
+      } catch {
+        // ignore unreadable .gitignore
+      }
     }
   }
 
@@ -110,10 +116,11 @@ function collectFilesViaFs(repoPath: string): string[] {
     for (const entry of entries) {
       const relPosix = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        if (SKIP_DIRECTORIES.has(entry.name) || ig.ignores(`${relPosix}/`)) continue;
+        if (SKIP_DIRECTORIES.has(entry.name)) continue;
+        if (!includeGitignored && ig.ignores(`${relPosix}/`)) continue;
         walk(path.join(currentDir, entry.name), relPosix);
       } else if (entry.isFile()) {
-        if (ig.ignores(relPosix)) continue;
+        if (!includeGitignored && ig.ignores(relPosix)) continue;
         found.push(relPosix);
       }
     }
@@ -149,21 +156,36 @@ function collectChangedFilesViaGit(repoPath: string): string[] {
   }
 }
 
-export function collectRepoFilePaths(repoPath: string): string[] {
+export function collectRepoFilePaths(
+  repoPath: string,
+  options?: ScanRepositoryOptions
+): string[] {
   const resolvedRoot = path.resolve(repoPath);
-  const rawPaths = collectFilesViaGit(resolvedRoot) ?? collectFilesViaFs(resolvedRoot);
+  const normalPaths = collectFilesViaGit(resolvedRoot) ?? collectFilesViaFs(resolvedRoot, false);
+  const rawPaths = options?.includeGitignored
+    ? Array.from(new Set([...normalPaths, ...collectFilesViaFs(resolvedRoot, true)]))
+    : normalPaths;
   return rawPaths
     .filter((relPosix) => !relPosix.split('/').some((p) => SKIP_DIRECTORIES.has(p)))
     .sort();
 }
 
-export function scanRepositoryTree(repoPath: string): FileTreeResponse {
+export function scanRepositoryTree(
+  repoPath: string,
+  options?: ScanRepositoryOptions
+): FileTreeResponse {
+  const includeGitignored = Boolean(options?.includeGitignored);
   const resolvedRoot = path.resolve(repoPath);
-  const rawPaths = collectFilesViaGit(resolvedRoot) ?? collectFilesViaFs(resolvedRoot);
+  const normalPaths = collectFilesViaGit(resolvedRoot) ?? collectFilesViaFs(resolvedRoot, false);
+  const normalSet = new Set(normalPaths);
+  const rawPaths = includeGitignored
+    ? Array.from(new Set([...normalPaths, ...collectFilesViaFs(resolvedRoot, true)]))
+    : normalPaths;
   const validFileSet = new Set<string>();
 
   let skippedSecretsCount = 0;
   let skippedBinaryCount = 0;
+  let gitignoredCount = 0;
   let totalFiles = 0;
 
   const rootChildren: FileTreeNode[] = [];
@@ -225,6 +247,11 @@ export function scanRepositoryTree(repoPath: string): FileTreeResponse {
       continue;
     }
 
+    const isGitignored = includeGitignored && !normalSet.has(relPosix);
+    if (isGitignored) {
+      gitignoredCount += 1;
+    }
+
     const estimatedTokens = Math.max(1, Math.ceil(stat.size / 4));
     const fileNode: FileTreeNode = {
       path: relPosix,
@@ -233,6 +260,7 @@ export function scanRepositoryTree(repoPath: string): FileTreeResponse {
       sizeBytes: stat.size,
       estimatedTokens,
       fileCount: 1,
+      ...(isGitignored ? { gitignored: true } : {}),
     };
 
     totalFiles += 1;
@@ -245,7 +273,7 @@ export function scanRepositoryTree(repoPath: string): FileTreeResponse {
     }
   }
 
-  function finalizeNode(nodes: FileTreeNode[]): { tokens: number; files: number } {
+  function finalizeNode(nodes: FileTreeNode[]): { tokens: number; files: number; allGitignored: boolean } {
     nodes.sort((a, b) => {
       if (a.type !== b.type) return a.type === 'directory' ? -1 : 1;
       return a.name.localeCompare(b.name);
@@ -253,16 +281,23 @@ export function scanRepositoryTree(repoPath: string): FileTreeResponse {
 
     let totalT = 0;
     let totalF = 0;
+    let allGitignored = nodes.length > 0;
     for (const node of nodes) {
       if (node.type === 'directory' && node.children) {
         const sub = finalizeNode(node.children);
         node.estimatedTokens = sub.tokens;
         node.fileCount = sub.files;
+        if (sub.allGitignored) {
+          node.gitignored = true;
+        }
+      }
+      if (!node.gitignored) {
+        allGitignored = false;
       }
       totalT += node.estimatedTokens;
       totalF += node.fileCount;
     }
-    return { tokens: totalT, files: totalF };
+    return { tokens: totalT, files: totalF, allGitignored };
   }
 
   finalizeNode(rootChildren);
@@ -276,6 +311,8 @@ export function scanRepositoryTree(repoPath: string): FileTreeResponse {
     totalFiles,
     skippedSecretsCount,
     skippedBinaryCount,
+    gitignoredCount,
+    includeGitignored,
     changedPaths,
     tree: rootChildren,
   };
