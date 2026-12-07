@@ -2,32 +2,250 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --border-default: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  color-scheme: light;
+  /* Warm Paper & Ink Ramp (Light) */
+  --bg-deep: #f2ede4;
+  --bg-canvas: #f7f4ee;
+  --bg-surface: #fdfbf7;
+  --bg-raised: #e7dfd1;
+  --bg-subtle: #e7dfd1;
+
+  --border-default: rgba(31, 27, 22, 0.10);
+  --border-strong: rgba(31, 27, 22, 0.18);
+
+  --text-primary: #1f1b16;
+  --text-secondary: #5e554a;
+  --text-muted: #7b7266;
+
+  --btn-primary-bg: #1f1b16;
+  --btn-primary-hover: #332c24;
+  --btn-primary-text: #fdfbf7;
+
+  --accent: #b45309;
+  --accent-soft: rgba(180, 83, 9, 0.10);
+  --accent-border: rgba(180, 83, 9, 0.28);
+  --accent-text: #92400e;
+
+  --ok: #15803d;
+  --ok-soft: rgba(22, 163, 74, 0.10);
+  --ok-border: rgba(22, 163, 74, 0.25);
+  --ok-solid: #15803d;
+  --ok-solid-hover: #166534;
+
+  --warn: #b45309;
+  --warn-soft: rgba(180, 83, 9, 0.10);
+  --warn-border: rgba(180, 83, 9, 0.26);
+
+  --err: #dc2626;
+  --err-soft: rgba(220, 38, 38, 0.09);
+  --err-border: rgba(220, 38, 38, 0.24);
+  --err-solid: #dc2626;
+
+  --diff-add-bg: rgba(22, 163, 74, 0.10);
+  --diff-add-word: rgba(22, 163, 74, 0.24);
+  --diff-del-bg: rgba(220, 38, 38, 0.10);
+  --diff-del-word: rgba(220, 38, 38, 0.22);
+
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --ease-workbench: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
-  --bg-canvas: #0b0f17;
-  --bg-surface: #111827;
-  --bg-subtle: #1f2937;
-  --border-default: #263143;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  color-scheme: dark;
+  /* Warm Charcoal Ramp (Dark) */
+  --bg-deep: #12110f;
+  --bg-canvas: #161513;
+  --bg-surface: #1c1a18;
+  --bg-raised: #262421;
+  --bg-subtle: #262421;
+
+  --border-default: rgba(239, 233, 222, 0.08);
+  --border-strong: rgba(239, 233, 222, 0.15);
+
+  --text-primary: #efe9de;
+  --text-secondary: #aaa398;
+  --text-muted: #8a847a;
+
+  --btn-primary-bg: #efe9de;
+  --btn-primary-hover: #e2dacb;
+  --btn-primary-text: #161513;
+
+  --accent: #e09f3e;
+  --accent-soft: rgba(224, 159, 62, 0.12);
+  --accent-border: rgba(224, 159, 62, 0.28);
+  --accent-text: #eab364;
+
+  --ok: #4cc38a;
+  --ok-soft: rgba(76, 195, 138, 0.12);
+  --ok-border: rgba(76, 195, 138, 0.26);
+  --ok-solid: #1e7e50;
+  --ok-solid-hover: #186842;
+
+  --warn: #e09f3e;
+  --warn-soft: rgba(224, 159, 62, 0.12);
+  --warn-border: rgba(224, 159, 62, 0.28);
+
+  --err: #e5484d;
+  --err-soft: rgba(229, 72, 77, 0.12);
+  --err-border: rgba(229, 72, 77, 0.26);
+  --err-solid: #c93b40;
+
+  --diff-add-bg: rgba(76, 195, 138, 0.12);
+  --diff-add-word: rgba(76, 195, 138, 0.30);
+  --diff-del-bg: rgba(229, 72, 77, 0.12);
+  --diff-del-word: rgba(229, 72, 77, 0.30);
+
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04";
 }
 
-code, pre, .font-mono {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+code,
+pre,
+kbd,
+.font-mono {
+  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature subtle keycap */
+.kbd-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background-color: var(--bg-deep);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+
+/* Workbench surface utilities */
+.wb-active-step {
+  background-color: var(--bg-raised);
+  box-shadow: var(--highlight-top);
+}
+
+.wb-btn-primary {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  transition: background-color 150ms var(--ease-workbench), transform 120ms var(--ease-workbench), opacity 150ms var(--ease-workbench);
+}
+.wb-btn-primary:hover:not(:disabled) {
+  background-color: var(--btn-primary-hover);
+}
+.wb-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.wb-focus-ring:focus-visible,
+.wb-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* Custom matte checkboxes tuned for both warm dark and warm light surfaces */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--bg-deep);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  display: inline-block;
+  vertical-align: middle;
+  transition: background-color 140ms var(--ease-workbench), border-color 140ms var(--ease-workbench), box-shadow 140ms var(--ease-workbench);
+}
+
+input[type="checkbox"]:hover:not(:disabled) {
+  border-color: var(--text-secondary);
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+input[type="checkbox"]:checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23161513' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.5 6.2 5 8.7 9.5 3.5'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 11px 11px;
+}
+
+:root:not(.dark) input[type="checkbox"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fdfbf7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.5 6.2 5 8.7 9.5 3.5'/%3E%3C/svg%3E");
+}
+
+input[type="checkbox"]:indeterminate {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23161513' stroke-width='2' stroke-linecap='round'%3E%3Cline x1='3' y1='6' x2='9' y2='6'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 11px 11px;
+}
+
+:root:not(.dark) input[type="checkbox"]:indeterminate {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fdfbf7' stroke-width='2' stroke-linecap='round'%3E%3Cline x1='3' y1='6' x2='9' y2='6'/%3E%3C/svg%3E");
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Quiet custom scrollbars matching warm ramp */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+@keyframes wbFadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wb-enter {
+  animation: wbFadeRise 260ms var(--ease-workbench) both;
 }

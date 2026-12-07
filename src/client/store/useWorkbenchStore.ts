@@ -150,6 +150,7 @@ interface WorkbenchStore {
   darkMode: boolean;
   autoJumpToReview: boolean;
   filePanelCollapsed: boolean;
+  wideExplorerOpen: boolean;
   socketConnected: boolean;
   toasts: ToastMessage[];
 
@@ -211,6 +212,7 @@ interface WorkbenchStore {
   toggleDarkMode: () => void;
   toggleAutoJumpToReview: () => void;
   setFilePanelCollapsed: (collapsed: boolean) => void;
+  setWideExplorerOpen: (open: boolean) => void;
   setSocketConnected: (connected: boolean) => void;
   pushToast: (
     tone: ToastMessage['tone'],
@@ -232,6 +234,7 @@ interface WorkbenchStore {
   selectAllFiles: () => void;
   selectChangedFiles: () => void;
   toggleIncludeGitignored: () => Promise<void>;
+  addPathsToSelection: (paths: string[]) => void;
   removePathsFromSelection: (paths: string[]) => void;
   clearSelection: () => void;
 
@@ -283,6 +286,7 @@ export const useWorkbenchStore = create<WorkbenchStore>((set, get) => ({
   darkMode: initialDark,
   autoJumpToReview: loadSavedAutoJump(),
   filePanelCollapsed: false,
+  wideExplorerOpen: false,
   socketConnected: false,
   toasts: [],
 
@@ -362,6 +366,8 @@ export const useWorkbenchStore = create<WorkbenchStore>((set, get) => ({
     }),
 
   setFilePanelCollapsed: (filePanelCollapsed) => set({ filePanelCollapsed }),
+
+  setWideExplorerOpen: (wideExplorerOpen) => set({ wideExplorerOpen }),
 
   setSocketConnected: (connected) => set({ socketConnected: connected }),
 
@@ -525,6 +531,13 @@ export const useWorkbenchStore = create<WorkbenchStore>((set, get) => ({
     }
     set({ includeGitignored: next });
     await get().refreshTree();
+  },
+
+  addPathsToSelection: (paths) => {
+    const next = new Set(get().selectedPaths);
+    for (const p of paths) next.add(p);
+    set({ selectedPaths: next });
+    saveSelection(get().repoPath, next);
   },
 
   removePathsFromSelection: (paths) => {

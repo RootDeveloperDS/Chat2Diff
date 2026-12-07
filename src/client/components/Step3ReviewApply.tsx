@@ -13,10 +13,11 @@ import {
   FileDiff,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   RotateCcw,
   Rows2,
   ShieldAlert,
-  Sparkles,
+  Wrench,
   WrapText,
 } from 'lucide-react';
 import type { ParsedFileDiff } from '../../shared/types.js';
@@ -117,7 +118,6 @@ function buildDiffSegments(originalContent: string, proposedContent: string): Di
     }
   }
 
-  // Merge very close change blocks separated by <= 2 unchanged lines for cleaner review
   const merged: typeof rawSegments = [];
   for (let i = 0; i < rawSegments.length; i++) {
     const seg = rawSegments[i];
@@ -278,7 +278,8 @@ function InlineWordHighlight({
           return (
             <span
               key={idx}
-              className="bg-red-500/35 dark:bg-red-500/40 rounded-[2px] px-0.5 font-semibold text-red-950 dark:text-red-100"
+              className="rounded-[2px] px-0.5 font-medium text-[var(--text-primary)]"
+              style={{ backgroundColor: 'var(--diff-del-word)' }}
             >
               {part.value}
             </span>
@@ -288,7 +289,8 @@ function InlineWordHighlight({
           return (
             <span
               key={idx}
-              className="bg-emerald-500/35 dark:bg-emerald-500/40 rounded-[2px] px-0.5 font-semibold text-emerald-950 dark:text-emerald-100"
+              className="rounded-[2px] px-0.5 font-medium text-[var(--text-primary)]"
+              style={{ backgroundColor: 'var(--diff-add-word)' }}
             >
               {part.value}
             </span>
@@ -338,12 +340,19 @@ function DiffViewer({
 
   if (file.status === 'failed' || file.status === 'blocked') {
     return (
-      <div className="p-8 text-center space-y-2">
-        <div className="inline-flex p-3 rounded-full bg-red-500/10 text-red-600 dark:text-red-400">
-          <ShieldAlert className="h-6 w-6" />
+      <div className="p-10 text-center space-y-2.5">
+        <div
+          className="inline-flex p-3 rounded-[12px] border"
+          style={{
+            backgroundColor: 'var(--err-soft)',
+            borderColor: 'var(--err-border)',
+            color: 'var(--err)',
+          }}
+        >
+          <ShieldAlert className="h-5 w-5" strokeWidth={1.5} />
         </div>
-        <h3 className="font-semibold text-sm">Cannot apply this file</h3>
-        <p className="text-xs text-[var(--text-muted)] max-w-md mx-auto">
+        <h3 className="font-medium text-sm text-[var(--text-primary)]">Cannot apply this file</h3>
+        <p className="text-xs text-[var(--text-muted)] max-w-md mx-auto leading-relaxed">
           {file.errorReason ?? 'An error occurred while validating this diff.'}
         </p>
       </div>
@@ -358,20 +367,29 @@ function DiffViewer({
     <div
       key={key}
       className={`flex leading-5 ${dimmed ? 'opacity-45' : ''} ${
-        r.type === 'add'
-          ? 'bg-emerald-500/15 text-emerald-950 dark:text-emerald-200'
-          : r.type === 'del'
-            ? 'bg-red-500/15 text-red-950 dark:text-red-200'
-            : 'text-[var(--text-secondary)]'
+        r.type === 'ctx' ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'
       }`}
+      style={
+        r.type === 'add'
+          ? { backgroundColor: 'var(--diff-add-bg)' }
+          : r.type === 'del'
+            ? { backgroundColor: 'var(--diff-del-bg)' }
+            : undefined
+      }
     >
-      <span className="w-11 text-right pr-2 py-0.5 text-[11px] text-[var(--text-muted)] bg-[var(--bg-subtle)]/40 border-r border-[var(--border-default)]/50 select-none shrink-0">
+      <span className="w-11 text-right pr-2 py-0.5 text-xs tabular-nums text-[var(--text-muted)] bg-[var(--bg-deep)]/60 border-r border-[var(--border-default)] select-none shrink-0">
         {r.oldNum ?? ''}
       </span>
-      <span className="w-11 text-right pr-2 py-0.5 text-[11px] text-[var(--text-muted)] bg-[var(--bg-subtle)]/40 border-r border-[var(--border-default)]/50 select-none shrink-0">
+      <span className="w-11 text-right pr-2 py-0.5 text-xs tabular-nums text-[var(--text-muted)] bg-[var(--bg-deep)]/60 border-r border-[var(--border-default)] select-none shrink-0">
         {r.newNum ?? ''}
       </span>
-      <span className="w-5 text-center py-0.5 select-none shrink-0 font-bold">
+      <span
+        className="w-6 text-center py-0.5 select-none shrink-0 font-medium"
+        style={{
+          color:
+            r.type === 'add' ? 'var(--ok)' : r.type === 'del' ? 'var(--err)' : 'var(--text-muted)',
+        }}
+      >
         {r.type === 'add' ? '+' : r.type === 'del' ? '-' : ' '}
       </span>
       <span className={`flex-1 min-w-0 pr-3 py-0.5 ${codeWrapClass}`}>{r.text}</span>
@@ -387,17 +405,21 @@ function DiffViewer({
     >
       <div
         className={`flex min-w-0 ${
-          r.leftType === 'del'
-            ? 'bg-red-500/15 text-red-950 dark:text-red-200'
-            : r.leftType === 'empty'
-              ? 'bg-[var(--bg-subtle)]/50'
-              : 'text-[var(--text-secondary)]'
+          r.leftType === 'empty'
+            ? 'bg-[var(--bg-deep)]/50'
+            : r.leftType === 'ctx'
+              ? 'text-[var(--text-secondary)]'
+              : 'text-[var(--text-primary)]'
         }`}
+        style={r.leftType === 'del' ? { backgroundColor: 'var(--diff-del-bg)' } : undefined}
       >
-        <span className="w-11 text-right pr-2 py-0.5 text-[11px] text-[var(--text-muted)] bg-[var(--bg-subtle)]/40 border-r border-[var(--border-default)]/50 select-none shrink-0">
+        <span className="w-11 text-right pr-2 py-0.5 text-xs tabular-nums text-[var(--text-muted)] bg-[var(--bg-deep)]/60 border-r border-[var(--border-default)] select-none shrink-0">
           {r.oldNum ?? ''}
         </span>
-        <span className="w-5 text-center py-0.5 select-none shrink-0 font-bold">
+        <span
+          className="w-6 text-center py-0.5 select-none shrink-0 font-medium"
+          style={{ color: r.leftType === 'del' ? 'var(--err)' : 'var(--text-muted)' }}
+        >
           {r.leftType === 'del' ? '-' : ' '}
         </span>
         <span className={`flex-1 min-w-0 pr-3 py-0.5 ${codeWrapClass}`}>
@@ -408,19 +430,24 @@ function DiffViewer({
           )}
         </span>
       </div>
+
       <div
         className={`flex min-w-0 ${
-          r.rightType === 'add'
-            ? 'bg-emerald-500/15 text-emerald-950 dark:text-emerald-200'
-            : r.rightType === 'empty'
-              ? 'bg-[var(--bg-subtle)]/50'
-              : 'text-[var(--text-secondary)]'
+          r.rightType === 'empty'
+            ? 'bg-[var(--bg-deep)]/50'
+            : r.rightType === 'ctx'
+              ? 'text-[var(--text-secondary)]'
+              : 'text-[var(--text-primary)]'
         }`}
+        style={r.rightType === 'add' ? { backgroundColor: 'var(--diff-add-bg)' } : undefined}
       >
-        <span className="w-11 text-right pr-2 py-0.5 text-[11px] text-[var(--text-muted)] bg-[var(--bg-subtle)]/40 border-r border-[var(--border-default)]/50 select-none shrink-0">
+        <span className="w-11 text-right pr-2 py-0.5 text-xs tabular-nums text-[var(--text-muted)] bg-[var(--bg-deep)]/60 border-r border-[var(--border-default)] select-none shrink-0">
           {r.newNum ?? ''}
         </span>
-        <span className="w-5 text-center py-0.5 select-none shrink-0 font-bold">
+        <span
+          className="w-6 text-center py-0.5 select-none shrink-0 font-medium"
+          style={{ color: r.rightType === 'add' ? 'var(--ok)' : 'var(--text-muted)' }}
+        >
           {r.rightType === 'add' ? '+' : ' '}
         </span>
         <span className={`flex-1 min-w-0 pr-3 py-0.5 ${codeWrapClass}`}>
@@ -462,7 +489,9 @@ function DiffViewer({
     }
 
     const topRows = isFirst ? [] : seg.rows.slice(0, CONTEXT_RADIUS);
-    const bottomRows = isLast ? [] : seg.rows.slice(Math.max(topRows.length, seg.rows.length - CONTEXT_RADIUS));
+    const bottomRows = isLast
+      ? []
+      : seg.rows.slice(Math.max(topRows.length, seg.rows.length - CONTEXT_RADIUS));
     const hiddenCount = seg.rows.length - topRows.length - bottomRows.length;
 
     if (hiddenCount <= 2) {
@@ -475,9 +504,12 @@ function DiffViewer({
         <button
           type="button"
           onClick={() => expandGap(seg.id)}
-          className="w-full py-1 px-4 text-left text-[11px] font-sans text-blue-600 dark:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10 border-y border-[var(--border-default)]/60 cursor-pointer"
+          className="w-full py-1.5 px-4 text-left text-xs font-sans inline-flex items-center gap-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-deep)] hover:bg-[var(--bg-raised)] border-y border-[var(--border-default)] transition-colors cursor-pointer"
         >
-          ⋯ Show {hiddenCount} unchanged {hiddenCount === 1 ? 'line' : 'lines'}
+          <MoreHorizontal className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
+          <span className="tabular-nums">
+            Show {hiddenCount} unchanged {hiddenCount === 1 ? 'line' : 'lines'}
+          </span>
         </button>
         {bottomRows.length > 0 && renderRows(bottomRows, `ctx-bot-${seg.id}`)}
       </div>
@@ -487,18 +519,18 @@ function DiffViewer({
   const renderHunkSegment = (hunk: HunkSegment) => {
     const isSkipped = skippedHunks.has(hunk.id);
     return (
-      <div key={`hunk-${hunk.id}`} className="border-y border-[var(--border-default)]/80">
-        <div className="px-3 py-1 bg-blue-500/8 dark:bg-blue-500/10 border-b border-[var(--border-default)]/60 flex flex-wrap items-center justify-between gap-2 font-sans">
-          <div className="flex items-center gap-2 text-[11px]">
-            <span className="font-semibold text-blue-700 dark:text-blue-300">
+      <div key={`hunk-${hunk.id}`} className="border-y border-[var(--border-default)]">
+        <div className="px-3.5 py-1.5 bg-[var(--bg-deep)] border-b border-[var(--border-default)] flex flex-wrap items-center justify-between gap-2 font-sans">
+          <div className="flex items-center gap-3 text-xs tabular-nums">
+            <span className="font-medium text-[var(--text-primary)]">
               Change {hunk.id + 1} of {totalHunks}
             </span>
             <span className="font-mono text-[var(--text-muted)]">
               @@ -{hunk.oldStart},{hunk.oldCount} +{hunk.newStart},{hunk.newCount} @@
             </span>
             <span className="font-mono">
-              <span className="text-emerald-600 dark:text-emerald-400">+{hunk.additions}</span>{' '}
-              <span className="text-red-600 dark:text-red-400">-{hunk.deletions}</span>
+              <span style={{ color: 'var(--ok)' }}>+{hunk.additions}</span>{' '}
+              <span style={{ color: 'var(--err)' }}>-{hunk.deletions}</span>
             </span>
           </div>
 
@@ -507,10 +539,10 @@ function DiffViewer({
               <button
                 type="button"
                 onClick={() => onToggleHunk(hunk.id)}
-                className={`px-2 py-0.5 rounded text-[11px] font-medium border transition cursor-pointer ${
+                className={`h-6 px-2 rounded-[5px] text-xs font-medium border transition-colors cursor-pointer ${
                   isSkipped
                     ? 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    : 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20'
+                    : 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                 }`}
                 title="Include or skip this change block when applying the file"
               >
@@ -520,10 +552,11 @@ function DiffViewer({
                 type="button"
                 disabled={isApplying}
                 onClick={() => onApplySingleHunk(hunk.id)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white transition cursor-pointer"
-                title="Apply only this change block to disk right now"
+                className="h-6 inline-flex items-center gap-1 px-2.5 rounded-[5px] text-xs font-medium text-white disabled:opacity-40 transition-colors cursor-pointer"
+                style={{ backgroundColor: 'var(--ok-solid)' }}
+                title="Apply only this change block to disk"
               >
-                <Check className="h-3 w-3" />
+                <Check className="h-3 w-3" strokeWidth={1.75} />
                 <span>Apply Change</span>
               </button>
             </div>
@@ -540,12 +573,21 @@ function DiffViewer({
   if (totalHunks === 0 && isApplied) {
     return (
       <div className="p-10 text-center space-y-2">
-        <div className="inline-flex p-3 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-          <CheckCircle2 className="h-6 w-6" />
+        <div
+          className="inline-flex p-3 rounded-[12px] border"
+          style={{
+            backgroundColor: 'var(--ok-soft)',
+            borderColor: 'var(--ok-border)',
+            color: 'var(--ok)',
+          }}
+        >
+          <CheckCircle2 className="h-5 w-5" strokeWidth={1.5} />
         </div>
-        <h3 className="font-semibold text-sm">All changes applied to this file</h3>
+        <h3 className="font-medium text-sm text-[var(--text-primary)]">
+          All changes applied to this file
+        </h3>
         <p className="text-xs text-[var(--text-muted)]">
-          You can continue reviewing the remaining files on the left or undo from the header.
+          Review remaining files on the left or undo from Undo History
         </p>
       </div>
     );
@@ -634,9 +676,10 @@ export function Step3ReviewApply() {
     activeParse?.files[0] ??
     null;
 
-  const activeFileIndex = activeParse && activeFile
-    ? activeParse.files.findIndex((f) => f.filePath === activeFile.filePath)
-    : -1;
+  const activeFileIndex =
+    activeParse && activeFile
+      ? activeParse.files.findIndex((f) => f.filePath === activeFile.filePath)
+      : -1;
 
   const activeSegments = useMemo(() => {
     if (!activeFile || activeFile.status !== 'ready') return [];
@@ -677,7 +720,7 @@ export function Step3ReviewApply() {
     }
     const included = new Set(activeHunkIds.filter((id) => !activeSkippedSet.has(id)));
     if (included.size === 0) {
-      pushToast('error', 'Include at least one change block before applying.');
+      pushToast('error', 'Include at least one change block before applying');
       return;
     }
     if (included.size === activeHunkIds.length) {
@@ -715,41 +758,43 @@ export function Step3ReviewApply() {
   const copyRetryPrompt = async () => {
     if (!activeParse?.retryPrompt) return;
     await navigator.clipboard.writeText(activeParse.retryPrompt);
-    pushToast('success', 'Copied fix prompt for failed file(s). Paste it into your AI chat!');
+    pushToast('success', 'Copied fix prompt for failed file(s). Paste it into your AI chat.');
   };
 
   if (!activeParse) {
     return (
       <div className="p-6 max-w-3xl mx-auto w-full flex-1 flex flex-col justify-center items-center">
-        <div className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 space-y-4 shadow-sm text-center">
-          <div className="mx-auto w-12 h-12 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-            <ClipboardPaste className="h-6 w-6" />
+        <div className="w-full rounded-[16px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 space-y-4 text-center">
+          <div className="mx-auto w-11 h-11 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-deep)] text-[var(--text-secondary)] flex items-center justify-center">
+            <ClipboardPaste className="h-5 w-5" strokeWidth={1.5} />
           </div>
           <div>
-            <h2 className="text-base font-semibold">Waiting for AI Changes</h2>
-            <p className="text-xs text-[var(--text-muted)] mt-1 max-w-md mx-auto">
+            <h2 className="text-[15px] font-medium text-[var(--text-primary)]">
+              Waiting for AI Changes
+            </h2>
+            <p className="text-xs text-[var(--text-muted)] mt-1 max-w-md mx-auto leading-relaxed">
               {clipboardWatchEnabled
-                ? 'Copy the reply from any AI chat — Chat2Diff detects it automatically. You can also press Ctrl+V anywhere or paste below.'
-                : 'Press Ctrl+V anywhere on this page or paste the AI reply below to preview changes safely.'}
+                ? 'Copy the reply from any AI chat — Chat2Diff detects it automatically. You can also press Ctrl+V anywhere or paste below'
+                : 'Press Ctrl+V anywhere on this page or paste the AI reply below to preview changes safely'}
             </p>
           </div>
 
           <textarea
-            rows={8}
+            rows={9}
             value={rawPasteInput}
             onChange={(e) => setRawPasteInput(e.target.value)}
-            placeholder="Paste code blocks here (SEARCH/REPLACE blocks or Unified Git Diff)..."
-            className="w-full p-3 font-mono text-xs rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Paste code blocks here (SEARCH/REPLACE blocks or Unified Git Diff)"
+            className="wb-input w-full p-3 font-mono text-xs rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-deep)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
           />
 
           <button
             type="button"
             disabled={isParsing || !rawPasteInput.trim()}
             onClick={() => void parseManualPaste()}
-            className="w-full py-2.5 px-4 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white transition cursor-pointer flex items-center justify-center gap-2"
+            className="w-full h-10 px-4 rounded-[10px] text-[13px] font-medium wb-btn-primary disabled:opacity-45 cursor-pointer flex items-center justify-center gap-2"
           >
-            <FileDiff className="h-4 w-4" />
-            <span>{isParsing ? 'Checking changes...' : 'Preview Changes'}</span>
+            <FileDiff className="h-4 w-4" strokeWidth={1.5} />
+            <span>{isParsing ? 'Checking changes' : 'Preview Changes'}</span>
           </button>
         </div>
       </div>
@@ -768,26 +813,25 @@ export function Step3ReviewApply() {
   const activeSnapshotId = activeFile ? appliedFileSnapshots[activeFile.filePath] : undefined;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto w-full flex-1 flex flex-col gap-4">
+    <div className="p-4 max-w-[1600px] mx-auto w-full flex-1 min-h-0 flex flex-col gap-3.5">
       {/* Top Action Bar */}
-      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs">
-          <span className="font-semibold text-sm">Review Changes</span>
-          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium">
-            {pendingReadyFiles.length} pending
+      <div className="rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+          <span className="font-medium text-sm text-[var(--text-primary)]">Review Changes</span>
+          <span className="inline-flex items-center gap-1.5 text-[var(--ok)] font-medium">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--ok)]" />
+            <span>{pendingReadyFiles.length} pending</span>
           </span>
           {appliedCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 font-medium">
-              {appliedCount} applied
-            </span>
+            <span className="text-[var(--text-secondary)]">{appliedCount} applied</span>
           )}
           {activeParse.summary.failedCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">
+            <span style={{ color: 'var(--warn)' }}>
               {activeParse.summary.failedCount} needs retry
             </span>
           )}
           {activeParse.summary.blockedCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-700 dark:text-red-300 font-medium">
+            <span style={{ color: 'var(--err)' }}>
               {activeParse.summary.blockedCount} blocked
             </span>
           )}
@@ -797,7 +841,7 @@ export function Step3ReviewApply() {
           <button
             type="button"
             onClick={clearActiveParse}
-            className="px-3 py-1.5 rounded-lg text-xs border border-[var(--border-default)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+            className="h-8 px-3 rounded-lg text-xs border border-[var(--border-default)] bg-[var(--bg-deep)] hover:bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             Paste Another Reply
           </button>
@@ -806,31 +850,39 @@ export function Step3ReviewApply() {
             <button
               type="button"
               onClick={() => void copyRetryPrompt()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 cursor-pointer"
+              className="h-8 flex items-center gap-1.5 px-3 rounded-lg text-xs font-medium border transition-colors cursor-pointer"
+              style={{
+                borderColor: 'var(--warn-border)',
+                backgroundColor: 'var(--warn-soft)',
+                color: 'var(--warn)',
+              }}
             >
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy Fix Prompt ({activeParse.summary.failedCount})</span>
+              <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span className="tabular-nums">
+                Copy Fix Prompt ({activeParse.summary.failedCount})
+              </span>
             </button>
           )}
 
           <button
             type="button"
             onClick={startFollowUpFromReview}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20 cursor-pointer"
+            className="h-8 flex items-center gap-1.5 px-3 rounded-lg text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-deep)] hover:bg-[var(--bg-raised)] text-[var(--text-primary)] transition-colors cursor-pointer"
             title="Send exact applied/skipped/failed status to your next turn in the same AI chat"
           >
             <span>Continue in Same Chat</span>
-            <ArrowRight className="h-3.5 w-3.5"/>
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             disabled={isApplying || checkedApplyPaths.size === 0}
             onClick={() => void handleApplyCheckedBatch()}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white transition cursor-pointer"
+            className="h-8 flex items-center gap-1.5 px-3.5 rounded-lg text-xs font-medium text-white disabled:opacity-40 transition-colors cursor-pointer"
+            style={{ backgroundColor: 'var(--ok-solid)' }}
           >
-            <Check className="h-3.5 w-3.5" />
-            <span>
+            <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span className="tabular-nums">
               {isApplying
                 ? 'Applying...'
                 : `Apply Selected (${checkedApplyPaths.size}/${pendingReadyFiles.length})`}
@@ -840,21 +892,23 @@ export function Step3ReviewApply() {
       </div>
 
       {/* Main Split Review Body */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
         {/* Left: File List */}
-        <div className="lg:col-span-4 xl:col-span-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex items-center justify-between text-xs">
-            <label className="flex items-center gap-2 font-medium cursor-pointer">
+        <div className="lg:col-span-4 xl:col-span-3 rounded-[14px] border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col overflow-hidden min-h-[240px]">
+          <div className="px-3.5 py-2.5 border-b border-[var(--border-default)] bg-[var(--bg-deep)] flex items-center justify-between text-xs shrink-0">
+            <label className="flex items-center gap-2 font-medium text-[var(--text-primary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={allReadyChecked}
                 onChange={(e) => setAllReadyApply(e.target.checked)}
                 disabled={pendingReadyFiles.length === 0}
-                className="h-3.5 w-3.5 accent-blue-600"
+                className="h-3.5 w-3.5 rounded accent-[var(--accent)] cursor-pointer"
               />
               <span>Select all pending</span>
             </label>
-            <span className="text-[var(--text-muted)]">{activeParse.files.length} files</span>
+            <span className="text-[var(--text-muted)] font-mono tabular-nums">
+              {activeParse.files.length} {activeParse.files.length === 1 ? 'file' : 'files'}
+            </span>
           </div>
 
           <div className="overflow-y-auto flex-1 divide-y divide-[var(--border-default)]">
@@ -866,8 +920,10 @@ export function Step3ReviewApply() {
                 <div
                   key={f.filePath}
                   onClick={() => setSelectedPreviewFile(f.filePath)}
-                  className={`px-3 py-2.5 flex items-start gap-2.5 cursor-pointer transition ${
-                    isSelected ? 'bg-blue-500/10' : 'hover:bg-[var(--bg-subtle)]'
+                  className={`px-3.5 py-2.5 flex items-start gap-2.5 cursor-pointer transition-colors border-l-2 ${
+                    isSelected
+                      ? 'bg-[var(--bg-raised)] border-l-[var(--accent)]'
+                      : 'hover:bg-[var(--bg-deep)]/60 border-l-transparent'
                   }`}
                 >
                   <input
@@ -876,24 +932,27 @@ export function Step3ReviewApply() {
                     checked={isChecked}
                     onClick={(e) => e.stopPropagation()}
                     onChange={() => toggleApplyFile(f.filePath)}
-                    className="mt-0.5 h-3.5 w-3.5 accent-blue-600 shrink-0"
+                    className="mt-0.5 h-3.5 w-3.5 rounded accent-[var(--accent)] shrink-0 cursor-pointer"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-mono truncate font-medium">{f.filePath}</div>
-                    <div className="flex items-center gap-2 mt-1 text-[11px]">
+                    <div className="text-xs font-mono truncate font-medium text-[var(--text-primary)]">
+                      {f.filePath}
+                    </div>
+                    <div className="flex items-center gap-2.5 mt-1 text-xs tabular-nums">
                       <span
-                        className={`px-1.5 py-0.2 rounded capitalize inline-flex items-center gap-1 ${
-                          isApplied
-                            ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 font-medium'
+                        className="capitalize inline-flex items-center gap-1"
+                        style={{
+                          color: isApplied
+                            ? 'var(--accent-text)'
                             : f.status === 'ready'
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-red-500/15 text-red-700 dark:text-red-300'
-                        }`}
+                              ? 'var(--ok)'
+                              : 'var(--err)',
+                        }}
                       >
                         {isApplied ? (
                           <>
-                            <Check className="h-3 w-3" />
-                            applied
+                            <Check className="h-3 w-3" strokeWidth={1.75} />
+                            <span>applied</span>
                           </>
                         ) : f.status === 'ready' ? (
                           f.action
@@ -903,13 +962,17 @@ export function Step3ReviewApply() {
                       </span>
                       {f.status === 'ready' && !isApplied && (
                         <span className="font-mono text-[var(--text-muted)]">
-                          <span className="text-emerald-600 dark:text-emerald-400">+{f.additions}</span>{' '}
-                          <span className="text-red-600 dark:text-red-400">-{f.deletions}</span>
+                          <span style={{ color: 'var(--ok)' }}>+{f.additions}</span>{' '}
+                          <span style={{ color: 'var(--err)' }}>-{f.deletions}</span>
                         </span>
                       )}
                       {f.securityWarning && (
                         <span title={f.securityWarning} className="inline-flex shrink-0">
-                          <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                          <AlertTriangle
+                            className="h-3.5 w-3.5"
+                            style={{ color: 'var(--warn)' }}
+                            strokeWidth={1.5}
+                          />
                         </span>
                       )}
                     </div>
@@ -921,10 +984,10 @@ export function Step3ReviewApply() {
         </div>
 
         {/* Right: Code Diff Viewer */}
-        <div className="lg:col-span-8 xl:col-span-9 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col overflow-hidden min-h-[420px]">
+        <div className="lg:col-span-8 xl:col-span-9 rounded-[14px] border border-[var(--border-default)] bg-[var(--bg-surface)] flex flex-col overflow-hidden min-h-[420px]">
           {activeFile && (
             <>
-              <div className="px-3.5 py-2 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-2.5 border-b border-[var(--border-default)] bg-[var(--bg-deep)] flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   {activeParse.files.length > 1 && (
                     <div className="inline-flex items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] overflow-hidden shrink-0">
@@ -935,12 +998,12 @@ export function Step3ReviewApply() {
                           activeFileIndex > 0 &&
                           setSelectedPreviewFile(activeParse.files[activeFileIndex - 1].filePath)
                         }
-                        className="p-1 hover:bg-[var(--bg-subtle)] disabled:opacity-35 cursor-pointer"
+                        className="p-1.5 hover:bg-[var(--bg-raised)] disabled:opacity-35 cursor-pointer"
                         title="Previous file"
                       >
-                        <ChevronLeft className="h-3.5 w-3.5" />
+                        <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
                       </button>
-                      <span className="px-1.5 text-[11px] font-mono text-[var(--text-muted)]">
+                      <span className="px-2 text-xs font-mono tabular-nums text-[var(--text-muted)]">
                         {activeFileIndex + 1}/{activeParse.files.length}
                       </span>
                       <button
@@ -950,20 +1013,22 @@ export function Step3ReviewApply() {
                           activeFileIndex < activeParse.files.length - 1 &&
                           setSelectedPreviewFile(activeParse.files[activeFileIndex + 1].filePath)
                         }
-                        className="p-1 hover:bg-[var(--bg-subtle)] disabled:opacity-35 cursor-pointer"
+                        className="p-1.5 hover:bg-[var(--bg-raised)] disabled:opacity-35 cursor-pointer"
                         title="Next file"
                       >
-                        <ChevronRight className="h-3.5 w-3.5" />
+                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                       </button>
                     </div>
                   )}
-                  <span className="text-xs font-mono font-medium truncate">
+
+                  <span className="text-xs font-mono font-medium truncate text-[var(--text-primary)]">
                     {activeFile.filePath}
                   </span>
+
                   {activeFile.repairNote && (
-                    <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300">
-                      <Sparkles className="h-3 w-3" />
-                      {activeFile.repairNote}
+                    <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-[5px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]">
+                      <Wrench className="h-3 w-3 text-[var(--accent)]" strokeWidth={1.5} />
+                      <span>{activeFile.repairNote}</span>
                     </span>
                   )}
                 </div>
@@ -974,10 +1039,11 @@ export function Step3ReviewApply() {
                       type="button"
                       disabled={isApplying || (activeHunkIds.length > 0 && activeIncludedCount === 0)}
                       onClick={() => void handleApplyActiveFile()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white transition cursor-pointer"
+                      className="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-[6px] text-xs font-medium text-white disabled:opacity-40 transition-colors cursor-pointer"
+                      style={{ backgroundColor: 'var(--ok-solid)' }}
                     >
-                      <Check className="h-3.5 w-3.5" />
-                      <span>
+                      <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <span className="tabular-nums">
                         {activeHunkIds.length > 0 && activeIncludedCount < activeHunkIds.length
                           ? `Apply ${activeIncludedCount}/${activeHunkIds.length} Changes`
                           : 'Apply This File'}
@@ -987,17 +1053,29 @@ export function Step3ReviewApply() {
 
                   {activeIsApplied && (
                     <div className="inline-flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium bg-blue-500/15 text-blue-700 dark:text-blue-300">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Applied
+                      <span
+                        className="h-7 inline-flex items-center gap-1 px-2.5 rounded-[6px] text-xs font-medium border"
+                        style={{
+                          borderColor: 'var(--ok-border)',
+                          backgroundColor: 'var(--ok-soft)',
+                          color: 'var(--ok)',
+                        }}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span>Applied</span>
                       </span>
                       {activeSnapshotId && (
                         <button
                           type="button"
                           onClick={() => void undoSnapshotById(activeSnapshotId)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 cursor-pointer"
+                          className="h-7 inline-flex items-center gap-1 px-2.5 rounded-[6px] text-xs border transition-colors cursor-pointer"
+                          style={{
+                            borderColor: 'var(--warn-border)',
+                            backgroundColor: 'var(--warn-soft)',
+                            color: 'var(--warn)',
+                          }}
                         >
-                          <RotateCcw className="h-3 w-3" />
+                          <RotateCcw className="h-3 w-3" strokeWidth={1.5} />
                           <span>Undo</span>
                         </button>
                       )}
@@ -1007,50 +1085,54 @@ export function Step3ReviewApply() {
                   <button
                     type="button"
                     onClick={toggleWrapLines}
-                    className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs border cursor-pointer ${
+                    className={`h-7 flex items-center gap-1.5 px-2.5 rounded-[6px] text-xs border transition-colors cursor-pointer ${
                       wrapLines
-                        ? 'border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300'
-                        : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                        ? 'wb-active-step border-[var(--border-strong)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     }`}
                     title="Wrap long lines so code never overflows horizontally"
                   >
-                    <WrapText className="h-3.5 w-3.5" />
+                    <WrapText className="h-3.5 w-3.5" strokeWidth={1.5} />
                     <span>Wrap</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={toggleShowFullFile}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-canvas)] text-[var(--text-secondary)] cursor-pointer"
+                    className="h-7 flex items-center gap-1.5 px-2.5 rounded-[6px] text-xs border border-[var(--border-default)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                     title="Toggle between focused changes only and full file"
                   >
-                    {showFullFile ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                    {showFullFile ? (
+                      <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    ) : (
+                      <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    )}
                     <span>{showFullFile ? 'Changes Only' : 'Full File'}</span>
                   </button>
 
-                  <div className="flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5">
+                  <div className="flex items-center gap-0.5 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-0.5">
                     <button
                       type="button"
                       onClick={() => updateViewMode('split')}
-                      className={`flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer ${
+                      className={`h-6 flex items-center gap-1.5 px-2 rounded-[5px] text-xs transition-colors cursor-pointer ${
                         viewMode === 'split'
-                          ? 'bg-blue-600 text-white'
-                          : 'text-[var(--text-secondary)]'
+                          ? 'wb-active-step text-[var(--text-primary)] border border-[var(--border-default)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
                       }`}
                     >
-                      <Columns2 className="h-3.5 w-3.5" />
+                      <Columns2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                       <span>Side-by-Side</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => updateViewMode('unified')}
-                      className={`flex items-center gap-1 px-2 py-1 rounded text-xs cursor-pointer ${
+                      className={`h-6 flex items-center gap-1.5 px-2 rounded-[5px] text-xs transition-colors cursor-pointer ${
                         viewMode === 'unified'
-                          ? 'bg-blue-600 text-white'
-                          : 'text-[var(--text-secondary)]'
+                          ? 'wb-active-step text-[var(--text-primary)] border border-[var(--border-default)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
                       }`}
                     >
-                      <Rows2 className="h-3.5 w-3.5" />
+                      <Rows2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                       <span>Unified</span>
                     </button>
                   </div>
@@ -1058,8 +1140,15 @@ export function Step3ReviewApply() {
               </div>
 
               {activeFile.securityWarning && (
-                <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                <div
+                  className="px-4 py-2 border-b text-xs flex items-center gap-2 shrink-0"
+                  style={{
+                    backgroundColor: 'var(--warn-soft)',
+                    borderColor: 'var(--warn-border)',
+                    color: 'var(--warn)',
+                  }}
+                >
+                  <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                   <span>{activeFile.securityWarning}</span>
                 </div>
               )}

@@ -1,0 +1,69 @@
+name: Bug Report
+description: Report a bug in the CLI, patch engine, file picker, or workbench UI
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Chat2Diff runs locally, so sharing your OS, Node version, and a minimal repro helps us fix it quickly.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the unexpected behavior and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Chat2Diff Version
+      placeholder: "e.g. 2.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Windows 10/11
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: node_version
+    attributes:
+      label: Node.js Version
+      placeholder: "e.g. v20.18.0 or v22.11.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: ai_chat
+    attributes:
+      label: AI Chatbot / Patch Source (if applicable)
+      options:
+        - Not applicable
+        - ChatGPT
+        - Gemini
+        - Claude
+        - DeepSeek
+        - Grok
+        - Local LLM / Other
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Share steps or a redacted sample diff/patch snippet if the parser failed.
+      placeholder: |
+        1. Run `npx chat2diff`
+        2. Select ...
+        3. See error ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console / Terminal Output
+      description: Remember to strip any sensitive local paths or tokens before pasting.
+      render: text

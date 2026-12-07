@@ -1,0 +1,24 @@
+name: Feature Request
+description: Suggest an enhancement to the workbench, patch engine, or CLI
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What friction or workflow problem does this solve?
+      description: Tell us what feels slow or missing when working with AI chats on your codebase.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe how you'd expect it to behave in Chat2Diff.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any workarounds or other tools you've tried?

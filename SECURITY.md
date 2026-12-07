@@ -1,10 +1,17 @@
 # Security Policy
 
+## Supported Versions
+
+| Version | Supported |
+| :--- | :--- |
+| `2.0.x` | Yes |
+| `< 2.0.0` | No — please upgrade via `npx chat2diff@latest` |
+
 Chat2Diff runs locally on your machine with filesystem read/write access inside your chosen project directory. Security is enforced across four layers:
 
 ## 1. Localhost Network Isolation
 * The HTTP and WebSocket server binds exclusively to **`127.0.0.1`** (never `0.0.0.0`).
-* Every request validates the `Host` header against `localhost` / `127.0.0.1` to prevent DNS-rebinding attacks.
+* Every request validates the `Host` header against `localhost` / `127.0.0.1` (`isValidLocalHost`) to prevent DNS-rebinding attacks.
 * Every `/api/*` request and `/ws` connection requires a random 192-bit per-launch session token (`X-Chat2Diff-Token`) verified using `crypto.timingSafeEqual`.
 * The browser extracts `#token=...` into `sessionStorage` on boot and immediately removes it from the address bar via `history.replaceState`.
 
@@ -21,4 +28,4 @@ Chat2Diff runs locally on your machine with filesystem read/write access inside 
 * Chat2Diff makes zero outbound network requests, collects zero analytics, and never scrapes or automates third-party AI web sessions.
 
 ## Reporting a Vulnerability
-Please open a private security advisory on GitHub at [https://github.com/RootDeveloperDS/Chat2Diff/security/advisories](https://github.com/RootDeveloperDS/Chat2Diff/security/advisories) or report responsibly via the repository maintainer.
+Please open a private security advisory on GitHub at [https://github.com/RootDeveloperDS/Chat2Diff/security/advisories](https://github.com/RootDeveloperDS/Chat2Diff/security/advisories) or contact the maintainer responsibly rather than filing a public issue.

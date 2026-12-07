@@ -2,6 +2,23 @@
 
 All notable changes to **Chat2Diff** are documented in this file.
 
+## [2.0.0] - 2026-12-07
+
+### Added
+* **Wide 3-Column File Explorer (`Ctrl+K`):** Full-viewport file picker in `WideFileExplorerModal.tsx` with folder tree scopes (`All files`, `Git changed`, `Selected`), tri-state folder checkboxes, non-truncated file table with `Subfolders` toggle and sorting (`Path`, `Largest tokens`, `Selected first`), `Shift+Click` range selection, and live per-model context budget bars (`ChatGPT`, `Claude`, `Gemini`).
+* **Smart File Panel Tabs & Flat Ranked Search:** Added `All`, `Selected`, and `Changed` segmented views inside `Step1SelectFiles.tsx`, instant flat ranked search results with full folder paths, and one-click `Select all N matches` / `Deselect N matches` batch actions.
+* **Resizable Split Layout:** Added a draggable vertical split handle (`320px`–`760px`, persisted in `localStorage`, double-click to reset) between the file picker and task composer.
+* **Open-Source Community Infrastructure:** Added `CODE_OF_CONDUCT.md`, GitHub Issue Forms (`bug_report.yml`, `feature_request.yml`, `config.yml`), and `PULL_REQUEST_TEMPLATE.md`.
+
+### Changed
+* **Redesigned Warm Workbench UI:** Overhauled `globals.css`, `TopBar.tsx`, `Step1SelectFiles.tsx`, `Step2DescribeTask.tsx`, `Step3ReviewApply.tsx`, `RepoPickerModal.tsx`, and `HistoryDrawer.tsx` with matte Warm Charcoal (dark) and Warm Paper (light) palettes, `IBM Plex Sans` + `JetBrains Mono` typography, `tabular-nums` alignment, custom matte checkboxes, and restrained semantic colors.
+* **Integrated TopBar Navigation:** Moved `1. Prepare & Send` and `2. Review & Apply` mode tabs into `TopBar.tsx` with `Alt+1` / `Alt+2` keycaps to eliminate vertical clipping on laptop screens.
+* **Cleaner Copy & Shared Utilities:** Extracted shared file-tree helpers (`fileTreeUtils.ts`) and `TriCheckbox.tsx`, renamed `1-Paste Magic` to `All-in-One File`, and replaced decorative pills and pulsing icon animations with steady status dots and Lucide icons.
+
+### Fixed
+* **Initial Tree Expansion Noise:** Prevented ignored top-level folders (such as `.archives`) from auto-expanding on initial load; defaults to expanding ancestor directories of active selections or up to three non-gitignored source folders.
+* **Modal & Drawer Polish:** Added `Escape` key dismissal on `WideFileExplorerModal`, `RepoPickerModal`, and `HistoryDrawer`, improved WCAG contrast on primary apply actions (`--ok-solid`), and fixed singular/plural `file`/`files` labels in `Step3ReviewApply.tsx`.
+
 ## [1.3.1] - 2026-11-25
 
 ### Added

@@ -1,19 +1,28 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
-import type { WizardStep } from '../shared/types.js';
 import { HistoryDrawer } from './components/HistoryDrawer.js';
 import { RepoPickerModal } from './components/RepoPickerModal.js';
 import { Step1SelectFiles } from './components/Step1SelectFiles.js';
 import { Step2DescribeTask } from './components/Step2DescribeTask.js';
 import { Step3ReviewApply } from './components/Step3ReviewApply.js';
 import { TopBar } from './components/TopBar.js';
+import { WideFileExplorerModal } from './components/WideFileExplorerModal.js';
 import { connectPatchSocket } from './lib/api.js';
 import { useWorkbenchStore } from './store/useWorkbenchStore.js';
 
-const VIEWS: Array<{ id: WizardStep; title: string; shortcut: string }> = [
-  { id: 'prepare', title: '1. Prepare & Send', shortcut: 'Alt+1' },
-  { id: 'review', title: '2. Review & Apply', shortcut: 'Alt+2' },
-];
+const FILE_PANEL_WIDTH_KEY = 'chat2diff_file_panel_width';
+const DEFAULT_PANEL_WIDTH = 440;
+const MIN_PANEL_WIDTH = 320;
+const MAX_PANEL_WIDTH = 760;
+
+function loadPanelWidth(): number {
+  if (typeof window === 'undefined') return DEFAULT_PANEL_WIDTH;
+  const raw = Number(localStorage.getItem(FILE_PANEL_WIDTH_KEY));
+  if (!Number.isFinite(raw) || raw < MIN_PANEL_WIDTH || raw > MAX_PANEL_WIDTH) {
+    return DEFAULT_PANEL_WIDTH;
+  }
+  return raw;
+}
 
 function looksLikePatchText(text: string): boolean {
   if (!text || text.length < 15) return false;
@@ -32,13 +41,10 @@ export function App() {
     activeStep,
     repoName,
     socketConnected,
-    selectedPaths,
-    activeParse,
-    appliedFilePaths,
-    hasUnreadPatch,
     filePanelCollapsed,
     toasts,
     setStep,
+    setWideExplorerOpen,
     bootstrap,
     receiveIncomingParse,
     parseRawText,
@@ -47,6 +53,10 @@ export function App() {
     dismissToast,
     undoSnapshotById,
   } = useWorkbenchStore();
+
+  const [filePanelWidth, setFilePanelWidth] = useState<number>(loadPanelWidth);
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void bootstrap();
@@ -65,6 +75,14 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        if (useWorkbenchStore.getState().activeStep === 'prepare') {
+          e.preventDefault();
+          const current = useWorkbenchStore.getState().wideExplorerOpen;
+          setWideExplorerOpen(!current);
+        }
+        return;
+      }
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === '1') {
         e.preventDefault();
@@ -76,7 +94,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [setStep]);
+  }, [setStep, setWideExplorerOpen]);
 
   // Paste-Anywhere shortcut (Ctrl+V / Cmd+V outside text inputs)
   useEffect(() => {
@@ -102,88 +120,118 @@ export function App() {
     return () => window.removeEventListener('paste', onGlobalPaste);
   }, [parseRawText]);
 
-  const pendingReviewCount = activeParse
-    ? activeParse.files.filter((f) => f.status === 'ready' && !appliedFilePaths.has(f.filePath))
-        .length
-    : 0;
+  const startResize = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDraggingSplit(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isDraggingSplit) return;
+
+    const onMouseMove = (e: MouseEvent) => {
+      const container = splitContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const maxAllowed = Math.min(MAX_PANEL_WIDTH, Math.floor(rect.width * 0.62));
+      const rawWidth = e.clientX - rect.left - 16;
+      const clamped = Math.max(MIN_PANEL_WIDTH, Math.min(maxAllowed, rawWidth));
+      setFilePanelWidth(clamped);
+    };
+
+    const onMouseUp = () => {
+      setIsDraggingSplit(false);
+      localStorage.setItem(FILE_PANEL_WIDTH_KEY, String(filePanelWidth));
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isDraggingSplit, filePanelWidth]);
+
+  useEffect(() => {
+    if (!isDraggingSplit) {
+      localStorage.setItem(FILE_PANEL_WIDTH_KEY, String(filePanelWidth));
+    }
+  }, [filePanelWidth, isDraggingSplit]);
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <TopBar />
 
       {repoName !== 'Loading...' && !socketConnected && (
-        <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-1.5 text-center text-xs text-amber-800 dark:text-amber-200 shrink-0">
-          Local Chat2Diff server disconnected — re-run <code className="font-mono font-semibold">npx chat2diff</code> in your terminal to reconnect.
+        <div
+          className="px-4 py-1.5 text-center text-xs shrink-0 border-b"
+          style={{
+            backgroundColor: 'var(--warn-soft)',
+            borderColor: 'var(--warn-border)',
+            color: 'var(--warn)',
+          }}
+        >
+          Local Chat2Diff server disconnected — re-run{' '}
+          <code className="font-mono font-medium">npx chat2diff</code> in your terminal to reconnect
         </div>
       )}
 
-      {/* Clean 2-Mode Navigation */}
-      <nav className="border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2 shrink-0">
-        <div className="max-w-xl mx-auto grid grid-cols-2 gap-2">
-          {VIEWS.map((s) => {
-            const active = activeStep === s.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setStep(s.id)}
-                title={`Switch view (${s.shortcut})`}
-                className={`py-2 px-3 rounded-lg text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition cursor-pointer ${
-                  active
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <span>{s.title}</span>
-                {s.id === 'prepare' && selectedPaths.size > 0 && (
-                  <span
-                    className={`text-[11px] px-1.5 py-0.5 rounded-full ${
-                      active ? 'bg-white/20 text-white' : 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
-                    }`}
-                  >
-                    {selectedPaths.size} files
-                  </span>
-                )}
-                {s.id === 'review' && pendingReviewCount > 0 && (
-                  <span
-                    className={`text-[11px] px-1.5 py-0.5 rounded-full ${
-                      active ? 'bg-white/20 text-white' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                    }`}
-                  >
-                    {pendingReviewCount} pending
-                  </span>
-                )}
-                {s.id === 'review' && hasUnreadPatch && (
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
       {/* Active Mode Workspace */}
-      <main className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+      <main className="flex-1 min-h-0 flex flex-col overflow-y-auto lg:overflow-hidden">
         {activeStep === 'prepare' ? (
-          <div className="p-4 sm:p-5 max-w-[1440px] mx-auto w-full flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div
+            ref={splitContainerRef}
+            className="p-4 max-w-[1600px] mx-auto w-full flex-1 min-h-0 flex flex-col lg:flex-row gap-4 lg:gap-0"
+          >
             {!filePanelCollapsed && (
-              <div className="lg:col-span-5 xl:col-span-4 min-h-0 flex flex-col">
-                <Step1SelectFiles />
-              </div>
+              <>
+                <div
+                  className="w-full lg:w-[var(--file-panel-w)] min-h-[420px] lg:min-h-0 lg:h-full flex flex-col shrink-0"
+                  style={{ '--file-panel-w': `${filePanelWidth}px` } as React.CSSProperties}
+                >
+                  <Step1SelectFiles />
+                </div>
+
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize file selection panel"
+                  title="Drag to resize file selector (double-click to reset)"
+                  onMouseDown={startResize}
+                  onDoubleClick={() => setFilePanelWidth(DEFAULT_PANEL_WIDTH)}
+                  className="hidden lg:flex w-4 shrink-0 items-center justify-center cursor-col-resize group select-none"
+                >
+                  <div
+                    className={`w-[2px] h-12 rounded-full transition-colors ${
+                      isDraggingSplit
+                        ? 'bg-[var(--accent)] h-24'
+                        : 'bg-[var(--border-default)] group-hover:bg-[var(--accent)] group-hover:h-20'
+                    }`}
+                  />
+                </div>
+              </>
             )}
+
             <div
               className={`${
-                filePanelCollapsed ? 'lg:col-span-12 max-w-4xl mx-auto w-full' : 'lg:col-span-7 xl:col-span-8'
-              } min-h-0 flex flex-col`}
+                filePanelCollapsed ? 'max-w-4xl mx-auto w-full' : 'flex-1 min-w-0'
+              } min-h-0 lg:h-full flex flex-col`}
             >
               <Step2DescribeTask />
             </div>
           </div>
         ) : (
-          <Step3ReviewApply />
+          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+            <Step3ReviewApply />
+          </div>
         )}
       </main>
 
+      <WideFileExplorerModal />
       <RepoPickerModal />
       <HistoryDrawer />
 
@@ -192,15 +240,31 @@ export function App() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`px-4 py-3 rounded-xl shadow-lg border text-xs flex items-center justify-between gap-3 ${
-              t.tone === 'success'
-                ? 'bg-emerald-600 text-white border-emerald-500'
-                : t.tone === 'error'
-                  ? 'bg-red-600 text-white border-red-500'
-                  : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-default)]'
-            }`}
+            className="px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-3 bg-[var(--bg-surface)] text-[var(--text-primary)]"
+            style={{
+              borderColor:
+                t.tone === 'success'
+                  ? 'var(--ok-border)'
+                  : t.tone === 'error'
+                    ? 'var(--err-border)'
+                    : 'var(--border-strong)',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.22)',
+            }}
           >
-            <span>{t.text}</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{
+                  backgroundColor:
+                    t.tone === 'success'
+                      ? 'var(--ok)'
+                      : t.tone === 'error'
+                        ? 'var(--err)'
+                        : 'var(--accent)',
+                }}
+              />
+              <span className="leading-relaxed">{t.text}</span>
+            </div>
             <div className="flex items-center gap-1.5 shrink-0">
               {t.actionLabel && t.actionStep && (
                 <button
@@ -209,7 +273,7 @@ export function App() {
                     setStep(t.actionStep!);
                     dismissToast(t.id);
                   }}
-                  className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer"
+                  className="px-2.5 py-1 rounded-md wb-btn-primary text-xs font-medium cursor-pointer"
                 >
                   {t.actionLabel}
                 </button>
@@ -221,18 +285,19 @@ export function App() {
                     void undoSnapshotById(t.undoSnapshotId!);
                     dismissToast(t.id);
                   }}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/20 hover:bg-white/30 font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[var(--border-default)] bg-[var(--bg-raised)] hover:border-[var(--border-strong)] text-xs font-medium cursor-pointer"
                 >
-                  <RotateCcw className="h-3 w-3" />
-                  Undo
+                  <RotateCcw className="h-3 w-3" strokeWidth={1.5} />
+                  <span>Undo</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => dismissToast(t.id)}
-                className="p-0.5 opacity-80 hover:opacity-100 cursor-pointer"
+                aria-label="Dismiss notification"
+                className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
               </button>
             </div>
           </div>
